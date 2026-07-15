@@ -8,16 +8,16 @@
 
 ## 项目简介
 
-WisdomHub 是一个**企业级多模态多智能体文档理解平台**，采用 LangGraph 风格的工作流编排，将文本检索、图像检索和多智能体协同推理整合为可扩展的生产级 AI 应用架构。
+WisdomHub 是一个企业级多模态多智能体文档理解平台，采用 LangGraph 风格的工作流编排，将文本检索、图像检索和多智能体协同推理整合为可扩展的生产级 AI 应用架构。
 
-**核心能力：**
+核心能力：
 
-- **多智能体协作** — Planner → Retrieval → Vision → Reasoning → Report 五阶段流水线
-- **RAG 检索增强** — ColBERT 文本检索 + ColPali 视觉检索
-- **多模态理解** — 同时处理文档文本和图像内容
-- **LangGraph 编排** — 条件路由、状态管理、流式执行
-- **FastAPI 服务化** — RESTful API + Swagger 文档
-- **生产就绪** — JWT 认证、RBAC 权限、Redis 任务队列、Docker 部署、CI/CD
+- 多智能体协作 — Planner → Retrieval → Vision → Reasoning → Report 五阶段流水线
+- RAG 检索增强 — ColBERT 文本检索 + ColPali 视觉检索
+- 多模态理解 — 同时处理文档文本和图像内容
+- LangGraph 编排 — 条件路由、状态管理、流式执行
+- FastAPI 服务化 — RESTful API + Swagger 文档
+- 生产就绪 — JWT 认证、RBAC 权限、Redis 任务队列、Docker 部署、CI/CD
 
 ---
 
@@ -275,18 +275,3 @@ python tests/load/test_concurrency.py
 ```
 
 ---
-
-## 引用
-
-```bibtex
-@article{han2025mdocagent,
-  title={MDocAgent: A Multi-Modal Multi-Agent Framework for Document Understanding},
-  author={Han, Siwei and Xia, Peng and Zhang, Ruiyi and Sun, Tong and Li, Yun and Zhu, Hongtu and Yao, Huaxiu},
-  journal={arXiv preprint arXiv:2503.13964},
-  year={2025}
-}
-```
-
----
-
-MIT License
