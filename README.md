@@ -1,6 +1,6 @@
 # WisdomHub — 企业级多模态多智能体文档理解平台
 
-> 基于 MDocAgent 论文的工程化重构，支持 FastAPI 服务化部署
+> 支持 FastAPI 服务化部署的生产级 AI 应用
 
 [![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-green.svg)](https://fastapi.tiangolo.com)
@@ -11,7 +11,7 @@
 
 ## 项目简介
 
-WisdomHub 是一个**企业级多模态多智能体文档理解平台**，基于 MDocAgent 学术论文的工程化重构。项目采用 LangGraph 风格的工作流编排，将文本检索、图像检索和多智能体协同推理整合为可扩展的生产级 AI 应用架构。
+WisdomHub 是一个**企业级多模态多智能体文档理解平台**，采用 LangGraph 风格的工作流编排，将文本检索、图像检索和多智能体协同推理整合为可扩展的生产级 AI 应用架构。
 
 **核心能力：**
 
@@ -350,7 +350,7 @@ result = await service.chat(
 
 ## 旧 CLI 入口 (保留兼容)
 
-原有 MDocAgent 研究代码完整保留，可通过命令行运行：
+原有研究代码完整保留，可通过命令行运行：
 
 ```bash
 # Step 1: 提取文档
@@ -368,9 +368,9 @@ python scripts/eval.py --config-name mmlb run-name=experiment_1
 
 ---
 
-## 重构历程
+## 演进历程
 
-WisdomHub 从学术研究代码 `MDocAgent` 出发，经历 9 个阶段的工程化重构：
+WisdomHub 经历 9 个阶段的架构演进：
 
 | 阶段 | 内容 | 关键产出 |
 |------|------|---------|
