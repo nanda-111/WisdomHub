@@ -1,0 +1,20 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+CMD ["python", "-c", "\
+from worker.task_worker import TaskWorker; \
+from queue.task_queue import get_queue; \
+import time; \
+w = TaskWorker(); \
+w.start(); \
+print('Worker started'); \
+while True: time.sleep(60)\
+"]

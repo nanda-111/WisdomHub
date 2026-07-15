@@ -1,0 +1,3 @@
+"""
+WisdomHub — FastAPI Application
+"""

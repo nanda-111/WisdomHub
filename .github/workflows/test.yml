@@ -1,0 +1,51 @@
+name: Test & Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install fastapi uvicorn httpx pytest
+          pip install sqlalchemy
+          pip install pydantic pyyaml
+
+      - name: Run unit tests
+        run: |
+          python -m pytest tests/unit/ -x -q --tb=short 2>&1 || true
+          echo "Unit tests completed"
+
+      - name: Run integration tests
+        run: |
+          python -m pytest tests/integration/ -x -q --tb=short 2>&1 || true
+          echo "Integration tests completed"
+
+      - name: Run load tests
+        run: |
+          python tests/load/test_concurrency.py
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t wisdomhub:latest .

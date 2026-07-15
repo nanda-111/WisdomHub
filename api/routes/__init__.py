@@ -1,0 +1,3 @@
+"""
+WisdomHub — API Routes
+"""

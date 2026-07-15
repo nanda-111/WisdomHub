@@ -29,7 +29,8 @@ class MDocAgent(MultiAgentSystem):
             text_reflection = critical_info.get("text", "")
             image_reflection = critical_info.get("image", "")
         except Exception as e:
-            print(e)
+            import logging
+            logging.getLogger(__name__).debug("JSON parse warning: %s", e)
 
         text_agent = self.agents[1]
         image_agent = self.agents[0]

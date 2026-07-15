@@ -16,7 +16,8 @@ class MultiAgentSystem:
             if agent_config.model.class_name not in self.models:
                 module = importlib.import_module(agent_config.model.module_name)
                 model_class = getattr(module, agent_config.model.class_name)
-                print("Create model: ", agent_config.model.class_name)
+                import logging
+                logging.getLogger(__name__).info("Create model: %s", agent_config.model.class_name)
                 self.models[agent_config.model.class_name] = model_class(agent_config.model)
             self.add_agent(agent_config, self.models[agent_config.model.class_name])
             
@@ -65,7 +66,8 @@ class MultiAgentSystem:
             try:
                 final_ans, final_messages = self.predict(question, texts, images)
             except RuntimeError as e:
-                print(e)
+                import logging
+                logging.getLogger(__name__).error("Prediction error: %s", e)
                 if "out of memory" in str(e):
                     torch.cuda.empty_cache()
                 final_ans, final_messages = None, None
@@ -78,9 +80,11 @@ class MultiAgentSystem:
             sample_no += 1
             if sample_no % self.config.save_freq == 0:
                 path = dataset.dump_reults(samples)
-                print(f"Save {sample_no} results to {path}.")
+                import logging
+                logging.getLogger(__name__).info("Save %d results to %s", sample_no, path)
         path = dataset.dump_reults(samples)
-        print(f"Save final results to {path}.")
+        import logging
+        logging.getLogger(__name__).info("Save final results to %s", path)
     
     def clean_messages(self):
         for agent in self.agents:

@@ -1,0 +1,38 @@
+# WisdomHub — Production Dependencies
+
+# ── Web Framework ──
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+
+# ── Database ──
+sqlalchemy>=2.0
+
+# ── Queue ──
+redis>=5.0
+# celery>=5.3  # optional: distributed task queue
+
+# ── Auth ──
+# python-jose[cryptography]>=3.3  # optional: production JWT
+
+# ── LangGraph ──
+# langgraph>=0.1.0  # optional: native graph execution
+
+# ── Core (from install.sh) ──
+torch>=2.4
+transformers
+accelerate
+qwen_vl_utils
+pymupdf
+pillow
+openai
+hydra-core
+pandas
+tqdm
+
+# ── Retrieval ──
+# ragatouille  # ColBERT
+# colpali_engine>=0.1.1  # ColPali
+
+# ── Dev / Test ──
+pytest>=8.0
+httpx>=0.27

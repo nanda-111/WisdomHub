@@ -30,7 +30,8 @@ class BaseDataset():
                 assert(os.path.exists(self.config.sample_with_retrieval_path))
                 path = self.config.sample_with_retrieval_path
             except:
-                print("Use original sample path!")
+                import logging
+                logging.getLogger(__name__).warning("Use original sample path!")
                 
         assert(os.path.exists(path))
         with open(path, 'r') as f:
@@ -51,7 +52,8 @@ class BaseDataset():
         return path
     
     def load_latest_results(self):
-        print(self.config.result_dir)
+        import logging
+        logging.getLogger(__name__).debug("Result dir: %s", self.config.result_dir)
         path = find_latest_json(self.config.result_dir)
         with open(path, 'r') as f:
             samples = json.load(f)
@@ -187,7 +189,8 @@ def find_latest_json(result_dir):
     files = glob.glob(pattern)
     files = [f for f in files if not f.endswith('_results.json')]
     if not files:
-        print(f"Json file not found at {result_dir}")
+        import logging
+        logging.getLogger(__name__).warning("Json file not found at %s", result_dir)
         return None
     latest_file = max(files, key=extract_time)
     return latest_file
