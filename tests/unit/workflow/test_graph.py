@@ -172,29 +172,6 @@ class TestWorkflowGraph:
         assert result.is_complete is True
 
 
-class TestLegacyAdapter:
-    def test_predict(self):
-        """LegacyAdapter 兼容旧 predict() 接口"""
-        from workflow.legacy_adapter import LegacyAdapter
-
-        g = WorkflowGraph("legacy")
-        g.add_node("retrieval", mock_retrieval_node, retrieval_agent=MockRetrievalAgent())
-        g.add_node("reasoning", mock_reasoning_node, reasoning_agent=MockReasoningAgent())
-        g.add_node("report", mock_report_node, report_agent=MockReportAgent())
-        g.add_conditional_edges("retrieval", simple_router)
-        g.add_conditional_edges("reasoning", simple_router)
-        g.set_entry_point("retrieval")
-        g.set_finish_point("report")
-
-        adapter = LegacyAdapter(g)
-        answer, messages = adapter.predict("What is X?", texts=["context"], images=["a.png"])
-
-        assert "X is Y" in answer
-        assert len(messages) == 2
-        assert messages[0]["role"] == "user"
-        assert messages[1]["role"] == "assistant"
-
-
 def run_tests():
     from test_state import TestAgentState
     from test_routers import TestRouter
@@ -203,7 +180,6 @@ def run_tests():
         TestAgentState(),
         TestRouter(),
         TestWorkflowGraph(),
-        TestLegacyAdapter(),
     ]
     all_tests = []
     for obj in all_groups:

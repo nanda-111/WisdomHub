@@ -5,11 +5,13 @@ WisdomHub — Native LangGraph Builder
 
 策略:
 - langgraph 已安装: 使用原生 StateGraph.compile() / invoke() / stream()
-- langgraph 未安装: 回退到 CustomRuntime
+- langgraph 未安装: 使用内置 WorkflowGraph
 
 用法:
-    graph = build_mdoc_graph(planner, retrieval, vision, reasoning, report)
-    result = graph.invoke(AgentState(query="...", images=["page.png"]))
+    from workflow import NativeLangGraph
+    graph = NativeLangGraph("my_graph")
+    graph.add_node("step", my_node_func)
+    result = graph.compile().invoke(AgentState(query="..."))
 """
 
 import sys
@@ -156,69 +158,3 @@ class NativeLangGraph:
 
     def __repr__(self) -> str:
         return f"NativeLangGraph(nodes={self.nodes})"
-
-
-def build_mdoc_graph(
-    planner_agent=None,
-    retrieval_agent=None,
-    vision_agent=None,
-    reasoning_agent=None,
-    report_agent=None,
-) -> NativeLangGraph:
-    """
-    构建 MDocAgent 风格的 LangGraph。
-
-    对应旧流程: planner → retrieval → router → {vision, reasoning} → report
-    """
-    from workflow.routers.task_router import route_next
-
-    g = NativeLangGraph("MDocLangGraph")
-
-    # 定义节点函数 (闭包捕获 agent)
-    def _planner(state: AgentState) -> AgentState:
-        from workflow.nodes.planner_node import planner_node
-        return planner_node(state, planner_agent=planner_agent)
-
-    def _retrieval(state: AgentState) -> AgentState:
-        from workflow.nodes.retrieval_node import retrieval_node
-        return retrieval_node(state, retrieval_agent=retrieval_agent)
-
-    def _vision(state: AgentState) -> AgentState:
-        from workflow.nodes.vision_node import vision_node
-        return vision_node(state, vision_agent=vision_agent)
-
-    def _reasoning(state: AgentState) -> AgentState:
-        from workflow.nodes.reasoning_node import reasoning_node
-        return reasoning_node(state, reasoning_agent=reasoning_agent)
-
-    def _report(state: AgentState) -> AgentState:
-        from workflow.nodes.report_node import report_node
-        return report_node(state, report_agent=report_agent)
-
-    # 注册节点
-    if planner_agent:
-        g.add_node("planner", _planner)
-    if retrieval_agent:
-        g.add_node("retrieval", _retrieval)
-    if vision_agent:
-        g.add_node("vision", _vision)
-    if reasoning_agent:
-        g.add_node("reasoning", _reasoning)
-    if report_agent:
-        g.add_node("report", _report)
-
-    # 边和路由
-    if planner_agent and retrieval_agent:
-        g.add_edge("planner", "retrieval")
-        g.set_entry_point("planner")
-    elif retrieval_agent:
-        g.set_entry_point("retrieval")
-
-    for node in ["retrieval", "vision", "reasoning"]:
-        if node in g._nodes:
-            g.add_conditional_edges(node, route_next)
-
-    if report_agent:
-        g.set_finish_point("report")
-
-    return g.compile()

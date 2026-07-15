@@ -40,17 +40,6 @@ class TestWorkflowIntegration:
         assert result.is_complete
         assert "Result for" in result.final_answer
 
-    def test_legacy_adapter(self):
-        from workflow.legacy_adapter import LegacyAdapter
-        g = WorkflowGraph("legacy_int")
-        ma = MockAgent(name="A")
-        def node(state, **kw): state.final_answer = ma.run(AgentInput(query=state.query)).content; return state
-        g.add_node("n", node); g.set_entry_point("n"); g.set_finish_point("n")
-        adapter = LegacyAdapter(g)
-        ans, msgs = adapter.predict("Hello")
-        assert "Result for" in ans
-        assert len(msgs) == 2
-
     def test_native_langgraph(self):
         from workflow.langgraph.native_graph import NativeLangGraph
         g = NativeLangGraph("int_test")
@@ -63,7 +52,7 @@ class TestWorkflowIntegration:
 
 def run():
     t = TestWorkflowIntegration()
-    tests = [("full_pipeline", t.test_full_pipeline), ("legacy_adapter", t.test_legacy_adapter), ("native_langgraph", t.test_native_langgraph)]
+    tests = [("full_pipeline", t.test_full_pipeline), ("native_langgraph", t.test_native_langgraph)]
     passed = 0
     for name, fn in tests:
         try:
