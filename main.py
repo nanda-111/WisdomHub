@@ -174,4 +174,5 @@ if __name__ == "__main__":
         port=port,
         reload=True,
         log_level=log_level.lower(),
+        reload_dirs = ["api", "core", "utils", "workflow"]  # 改成你实际的源码文件夹
     )
