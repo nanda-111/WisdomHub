@@ -1,0 +1,26 @@
+# WisdomHub — Security Configuration
+jwt:
+  secret: wisdomhub-jwt-secret-change-in-production
+  algorithm: HS256
+  access_expiry: 900          # 15 min
+  refresh_expiry: 604800      # 7 days
+
+rbac:
+  default_role: viewer
+  super_admin_role: admin
+
+cors:
+  origins: ["*"]
+  methods: ["GET", "POST", "PUT", "DELETE"]
+  headers: ["Authorization", "Content-Type"]
+
+rate_limit:
+  enabled: true
+  requests_per_minute: 60
+  burst: 100
+
+# 租户隔离
+tenant:
+  isolation: strict            # strict | relaxed
+  default_max_users: 100
+  default_max_storage_gb: 10

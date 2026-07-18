@@ -1,181 +1,221 @@
 """
-WisdomHub — Planner Agent
+WisdomHub — Planner Agent (Phase 4)
 
-职责: 分析用户请求 → 生成任务计划
+任务规划: 分析用户 Query → 生成 TaskPlan
 
-不执行具体任务 — 只做规划。
+支持:
+- LLM 规划 (注入 model_provider)
+- Rule 规划 (关键字匹配，fallback)
 
-用法:
-    planner = PlannerAgent(model_provider=openai_provider)
-    plan = planner.run(AgentInput(query="Analyze this document"))
-    print(plan.task_type, plan.steps)
+职责:
+- 分析用户意图
+- 拆解任务步骤
+- 指定每步负责的 Agent
+- 定义步骤依赖关系
 """
 
+from __future__ import annotations
+
 import sys
-from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from agents.core.base_agent import BaseAgent, AgentInput, AgentOutput
+from agents.core.base import BaseAgent
+from agents.core.state import (
+    AgentState, AgentRole, TaskType, TaskPlan, TaskStep, AgentStatus,
+)
 from utils.logger import get_logger
-from utils.json_utils import extract_json_content, extract_value
 
 logger = get_logger(__name__)
 
+# LLM 规划提示词
+PLANNER_PROMPT = """You are a task planning agent. Analyze the user's query and generate a step-by-step plan.
 
-@dataclass
-class TaskStep:
-    """任务步骤"""
-    name: str
-    description: str = ""
-    agent: str = ""          # 负责此步骤的 Agent 名称 (retrieval/vision/reasoning/report)
-    input_from: str = ""     # 依赖的前置步骤
-    metadata: Dict[str, Any] = field(default_factory=dict)
+Available agents and their capabilities:
+- rag: Retrieve relevant documents from the knowledge base
+- vision: Analyze images, charts, and visual content
+- reasoning: Reason over retrieved information and generate analysis
+- report: Generate final structured answer or report
 
-    def to_dict(self) -> dict:
-        return {
-            "name": self.name,
-            "description": self.description,
-            "agent": self.agent,
-            "input_from": self.input_from,
-        }
+Task types:
+- knowledge_qa: Simple knowledge-based question answering
+- document_analysis: Analyze documents for specific insights
+- image_analysis: Analyze images or visual content
+- multimodal: Combined text + image analysis
+- report_generation: Generate structured reports
 
+User Query: {query}
 
-@dataclass
-class TaskPlan:
-    """任务计划"""
-    task_type: str = ""                # document_analysis / question_answering / summarization
-    description: str = ""
-    steps: List[TaskStep] = field(default_factory=list)
-    metadata: Dict[str, Any] = field(default_factory=dict)
+Return a JSON plan:
+{{
+    "task_type": "<task_type>",
+    "description": "<plan description>",
+    "steps": [
+        {{"name": "<step_name>", "agent": "<agent_role>", "description": "<what this step does>", "depends_on": []}}
+    ]
+}}
 
-    @property
-    def step_count(self) -> int:
-        return len(self.steps)
-
-    def to_dict(self) -> dict:
-        return {
-            "task_type": self.task_type,
-            "description": self.description,
-            "steps": [s.to_dict() for s in self.steps],
-        }
-
-    @classmethod
-    def default_document_qa(cls) -> "TaskPlan":
-        """默认文档QA任务计划（对应旧 MDocAgent 流程）"""
-        return cls(
-            task_type="document_analysis",
-            description="Analyze document and answer question",
-            steps=[
-                TaskStep(name="retrieve",   agent="retrieval",  description="Search relevant pages"),
-                TaskStep(name="vision",     agent="vision",     description="Analyze images",        input_from="retrieve"),
-                TaskStep(name="reasoning",  agent="reasoning",  description="Reason over context",   input_from="retrieve"),
-                TaskStep(name="report",     agent="report",     description="Generate final answer", input_from="reasoning"),
-            ],
-        )
+Rules:
+1. Simple questions → knowledge_qa: [rag, reasoning, report]
+2. Document questions → document_analysis: [rag, reasoning, report]
+3. Image questions → image_analysis: [vision, reasoning, report]
+4. Complex analysis → multimodal: [rag, vision, reasoning, report]
+5. "depends_on" lists the step names this step depends on"""
 
 
 class PlannerAgent(BaseAgent):
     """
     任务规划 Agent。
 
-    接收用户问题 → 分析意图 → 生成任务步骤计划。
+    输入: AgentState.query
+    输出: AgentState.plan (TaskPlan)
 
-    当前实现:
-    - 基于规则: 检查输入中的 context/images 决定任务类型
-    - 未来: 可接入 LLM 做智能规划
+    模式:
+    - LLM: 注入 model_provider → 使用 LLM 规划
+    - Rule: 无 model_provider → 基于关键字规则
 
-    依赖:
-    - model_provider (可选): 用于 LLM 智能规划
+    用法:
+        planner = PlannerAgent(model_provider=llm_provider)
+        state = planner.execute(state)
+        print(state.plan)
     """
+
+    role = AgentRole.PLANNER
 
     def __init__(
         self,
-        name: str = "PlannerAgent",
         model_provider: Optional[Any] = None,
+        name: str = "PlannerAgent",
     ):
         super().__init__(name=name)
         self.model = model_provider
 
-    def run(self, input_data: AgentInput, **kwargs) -> AgentOutput:
-        """
-        生成任务计划。
+    def execute(self, state: AgentState) -> AgentState:
+        state = self.pre_execute(state)
 
-        Args:
-            input_data: 用户请求
-            **kwargs:   可传 force_task_type 覆盖任务类型
+        try:
+            if self.model:
+                plan = self._llm_plan(state)
+            else:
+                plan = self._rule_plan(state)
 
-        Returns:
-            AgentOutput (content=JSON 任务计划, metadata=TaskPlan 对象)
-        """
-        # 基于输入特征确定任务类型
-        force_type = kwargs.get("force_task_type", "")
-        if force_type:
-            task_type = force_type
-        elif input_data.has_images and input_data.has_context:
-            task_type = "document_analysis"
-        elif input_data.has_images:
-            task_type = "image_analysis"
-        elif input_data.has_context:
-            task_type = "question_answering"
+            state.plan = plan
+            state.task_type = plan.task_type
+
+            logger.info(
+                "Planner: task=%s, steps=%d",
+                plan.task_type.value, len(plan.steps),
+            )
+            return self.post_execute(state, success=True)
+
+        except Exception as e:
+            logger.error("Planner 失败: %s", e)
+            state.add_error(str(e))
+            return self.post_execute(state, success=False)
+
+    # ── LLM 规划 ──
+
+    def _llm_plan(self, state: AgentState) -> TaskPlan:
+        """使用 LLM 生成计划"""
+        prompt = PLANNER_PROMPT.format(query=state.query)
+
+        try:
+            messages = [{"role": "user", "content": prompt}]
+            response = self.model.generate(messages)
+
+            from utils.json_utils import extract_json_content
+            plan_dict = extract_json_content(response.content, default={})
+
+            if plan_dict:
+                return self._dict_to_plan(plan_dict)
+        except Exception as e:
+            logger.warning("LLM 规划失败，使用规则 fallback: %s", e)
+
+        return self._rule_plan(state)
+
+    # ── 规则规划 ──
+
+    def _rule_plan(self, state: AgentState) -> TaskPlan:
+        """基于规则的规划 (fallback)"""
+        query = state.query
+        has_images = bool(state.images)
+
+        # 图片关键词
+        image_keywords = ["图片", "图", "图表", "看图", "照片", "图像", "image", "picture", "chart", "figure"]
+        is_image_query = any(kw in query.lower() for kw in image_keywords) or has_images
+
+        # 分析关键词
+        analysis_keywords = ["分析", "评估", "风险", "对比", "总结", "建议", "原因", "report", "analyze", "evaluate", "risk"]
+        is_analysis = any(kw in query.lower() for kw in analysis_keywords)
+
+        if is_image_query and is_analysis:
+            return TaskPlan(
+                task_type=TaskType.MULTIMODAL,
+                description=f"Multimodal analysis: {query[:80]}",
+                steps=[
+                    TaskStep(name="retrieve", agent="rag", description="Retrieve relevant documents"),
+                    TaskStep(name="analyze_images", agent="vision", description="Analyze images", depends_on=["retrieve"]),
+                    TaskStep(name="reason", agent="reasoning", description="Cross-modal reasoning", depends_on=["retrieve", "analyze_images"]),
+                    TaskStep(name="report", agent="report", description="Generate report", depends_on=["reason"]),
+                ],
+            )
+        elif is_image_query:
+            return TaskPlan(
+                task_type=TaskType.IMAGE_ANALYSIS,
+                description=f"Image analysis: {query[:80]}",
+                steps=[
+                    TaskStep(name="analyze_images", agent="vision", description="Analyze images"),
+                    TaskStep(name="reason", agent="reasoning", description="Interpret findings", depends_on=["analyze_images"]),
+                    TaskStep(name="report", agent="report", description="Generate answer", depends_on=["reason"]),
+                ],
+            )
+        elif is_analysis:
+            return TaskPlan(
+                task_type=TaskType.DOCUMENT_ANALYSIS,
+                description=f"Document analysis: {query[:80]}",
+                steps=[
+                    TaskStep(name="retrieve", agent="rag", description="Retrieve documents"),
+                    TaskStep(name="reason", agent="reasoning", description="Analyze and reason", depends_on=["retrieve"]),
+                    TaskStep(name="report", agent="report", description="Generate report", depends_on=["reason"]),
+                ],
+            )
         else:
-            task_type = "general_qa"
+            return TaskPlan(
+                task_type=TaskType.KNOWLEDGE_QA,
+                description=f"Knowledge QA: {query[:80]}",
+                steps=[
+                    TaskStep(name="retrieve", agent="rag", description="Retrieve relevant knowledge"),
+                    TaskStep(name="reason", agent="reasoning", description="Answer from context", depends_on=["retrieve"]),
+                    TaskStep(name="report", agent="report", description="Generate final answer", depends_on=["reason"]),
+                ],
+            )
 
-        plan: TaskPlan
+    # ── 工具 ──
 
-        if self.model is not None:
-            plan = self._llm_plan(input_data, task_type)
-        else:
-            plan = self._rule_plan(input_data, task_type)
+    @staticmethod
+    def _dict_to_plan(d: dict) -> TaskPlan:
+        """从字典构建 TaskPlan"""
+        task_type_str = d.get("task_type", "knowledge_qa")
+        try:
+            task_type = TaskType(task_type_str)
+        except ValueError:
+            task_type = TaskType.KNOWLEDGE_QA
 
-        logger.info("Planner: task_type=%s, steps=%d", plan.task_type, plan.step_count)
-
-        return AgentOutput(
-            content=str(plan.to_dict()),
-            agent_name=self.name,
-            metadata={"task_plan": plan},
-        )
-
-    def _rule_plan(self, input_data: AgentInput, task_type: str) -> TaskPlan:
-        """基于规则生成计划（无 LLM）"""
         steps = []
-
-        if task_type == "document_analysis":
-            steps = [
-                TaskStep(name="retrieve",  agent="retrieval", description="Retrieve relevant pages"),
-                TaskStep(name="vision",    agent="vision",    description="Analyze page images",   input_from="retrieve"),
-                TaskStep(name="reasoning", agent="reasoning", description="Cross-modal reasoning",  input_from="retrieve"),
-                TaskStep(name="report",    agent="report",    description="Generate final answer", input_from="reasoning"),
-            ]
-        elif task_type == "image_analysis":
-            steps = [
-                TaskStep(name="vision",    agent="vision",    description="Analyze images"),
-                TaskStep(name="reasoning", agent="reasoning", description="Interpret findings", input_from="vision"),
-                TaskStep(name="report",    agent="report",    description="Generate answer",    input_from="reasoning"),
-            ]
-        elif task_type == "question_answering":
-            steps = [
-                TaskStep(name="retrieve",  agent="retrieval", description="Search context"),
-                TaskStep(name="reasoning", agent="reasoning", description="Answer from context", input_from="retrieve"),
-                TaskStep(name="report",    agent="report",    description="Final answer",        input_from="reasoning"),
-            ]
-        else:
-            steps = [
-                TaskStep(name="reasoning", agent="reasoning", description="Direct reasoning"),
-                TaskStep(name="report",    agent="report",    description="Generate answer", input_from="reasoning"),
-            ]
+        for s in d.get("steps", []):
+            steps.append(TaskStep(
+                name=s.get("name", ""),
+                agent=s.get("agent", ""),
+                description=s.get("description", ""),
+                depends_on=s.get("depends_on", []),
+            ))
 
         return TaskPlan(
             task_type=task_type,
-            description=f"Plan for: {input_data.query[:80]}",
+            description=d.get("description", ""),
             steps=steps,
         )
-
-    def _llm_plan(self, input_data: AgentInput, task_type: str) -> TaskPlan:
-        """使用 LLM 生成智能计划（未来实现）"""
-        # 当前回退到规则模式
-        return self._rule_plan(input_data, task_type)

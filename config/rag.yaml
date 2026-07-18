@@ -1,0 +1,81 @@
+# ============================================================
+# WisdomHub — RAG Configuration
+# ============================================================
+# 离线索引管道 + 在线检索的统一配置中心
+# 替代旧 config/retrieval/*.yaml (Hydra 体系)
+# ============================================================
+
+# ── Embedding 配置 ──
+embedding:
+  provider: bge                    # bge | openai | ali | zhipu | local
+  model: BAAI/bge-m3              # 模型名称
+  dimension: 1024                  # 向量维度
+  device: cuda                     # cuda | cpu | auto
+  normalize: true                  # L2 归一化
+  batch_size: 32                   # 编码批大小
+  max_seq_length: 8192             # 最大输入长度 (tokens)
+  pooling_method: cls              # cls | mean | last
+
+# ── Chunk 配置 ──
+chunk:
+  strategy: recursive              # recursive | semantic | page | fixed
+  size: 800                        # chunk 大小 (字符数)
+  overlap: 100                     # chunk 重叠 (字符数)
+  min_size: 100                    # 最小 chunk (字符数, 更小的丢弃)
+  separators:                      # 递归分割符 (优先级从高到低)
+    - "\n\n"                       # 段落
+    - "\n"                         # 换行
+    - "。"                          # 中文句号
+    - "."                          # 英文句号
+    - " "                          # 空格
+  keep_metadata: true              # 是否在 chunk 中保留文档元数据
+
+# ── 向量数据库配置 ──
+vector:
+  database: milvus                 # milvus | faiss | chroma
+  host: localhost
+  port: 19530
+  collection: knowledge_chunks     # collection 名称
+  index_type: IVF_FLAT             # 索引类型
+  metric_type: COSINE              # 距离度量: L2 | IP | COSINE
+  nlist: 1024                      # IVF 聚类数
+  nprobe: 16                       # 搜索时探测聚类数
+  consistency_level: Session       # Strong | Session | Bounded | Eventually
+
+# ── 文档解析配置 ──
+parser:
+  pdf:
+    dpi: 144                       # PDF 渲染 DPI
+    max_pages: 1000                # 最大解析页数
+    max_chars_per_page: 100000     # 每页最大字符数
+    keep_images: true              # 是否保留页面图像
+  image:
+    ocr_enabled: true              # 是否启用 OCR
+    ocr_language: chi_sim+eng      # OCR 语言
+  excel:
+    max_rows: 50000                # 最大行数
+    include_empty_sheets: false    # 是否包含空表
+
+# ── 清洗配置 ──
+cleaner:
+  remove_empty_lines: true         # 删除空行
+  remove_headers_footers: true     # 删除页眉页脚
+  remove_urls: false               # 删除 URL (默认保留)
+  normalize_whitespace: true       # 规范化空格
+  min_line_length: 3               # 最小行长度 (字符)
+  deduplicate_lines: true          # 去除重复行
+
+# ── 加载器配置 ──
+loader:
+  supported_formats:               # 支持的文档格式
+    - .pdf
+    - .docx
+    - .xlsx
+    - .xls
+    - .png
+    - .jpg
+    - .jpeg
+    - .txt
+    - .md
+    - .html
+  max_file_size_mb: 500            # 最大文件大小 (MB)

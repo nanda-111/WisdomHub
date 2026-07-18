@@ -1,0 +1,50 @@
+# ============================================================
+# WisdomHub — Vector Database Configuration
+# ============================================================
+
+# ── Milvus (Dense 向量存储) ──
+milvus:
+  host: localhost
+  port: 19530
+  collection: knowledge_chunks
+  dimension: 1024                     # BGE-M3 输出维度
+  index_type: IVF_FLAT
+  metric_type: COSINE
+  nlist: 1024
+  nprobe: 16
+  consistency_level: Session
+
+  # Milvus Lite 本地模式 (开发)
+  lite:
+    enabled: false
+    uri: ./data/milvus.db
+
+# ── Elasticsearch (Sparse BM25 + 全文检索) ──
+elasticsearch:
+  host: localhost
+  port: 9200
+  scheme: http
+  index: knowledge_chunks
+  # 中文分词 (IK Analyzer)
+  analyzer: ik_max_word
+  search_analyzer: ik_smart
+  # 分片配置
+  shards: 3
+  replicas: 1
+
+# ── Reranker ──
+reranker:
+  provider: bge                       # bge | cohere | none
+  model: BAAI/bge-reranker-v2-m3
+  device: auto                        # auto | cuda | cpu
+  top_k: 5                            # 最终返回数
+  input_top_k: 50                     # 重排序输入数
+  batch_size: 16
+  max_length: 512
+
+# ── Hybrid Search ──
+hybrid:
+  rrf_k: 60
+  dense_weight: 0.6
+  sparse_weight: 0.4
+  candidate_multiplier: 2             # 每路候选数 = top_k * multiplier
