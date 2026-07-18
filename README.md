@@ -1,4 +1,4 @@
-# WisdomHub — Enterprise Multi-Agent RAG Platform
+# WisdomHub — Multi-Agent RAG Platform
 
 [![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-green.svg)](https://fastapi.tiangolo.com)
@@ -10,16 +10,16 @@
 
 ## 项目简介
 
-WisdomHub 是一个**企业级多模态 Multi-Agent RAG 平台**，将文档理解、混合检索、多智能体协同推理整合为可扩展的生产级 AI 应用架构。
+WisdomHub 是一个多模态 Multi-Agent RAG 平台，将文档理解、混合检索、多智能体协同推理整合为可扩展的生产级 AI 应用架构。
 
 ### 核心能力
 
-- **Multi-Agent 协作** — Planner → Router → RAG/Vision → Reasoning → Report 五阶段状态驱动工作流
-- **Hybrid RAG 检索** — Dense (BGE-M3) + Sparse (BM25) + RRF Fusion + BGE-Reranker
-- **多模态理解** — Text + Image + PDF Vision + OCR 统一知识检索
-- **向量数据库** — Milvus (Dense) + Elasticsearch (Sparse) 双引擎
-- **企业级能力** — JWT 认证、RBAC 4 角色、多租户隔离、异步任务、链路追踪
-- **生产就绪** — Docker Compose 10 服务编排、CI/CD、Health Check
+- Multi-Agent 协作 — Planner → Router → RAG/Vision → Reasoning → Report 五阶段状态驱动工作流
+- Hybrid RAG 检索 — Dense (BGE-M3) + Sparse (BM25) + RRF Fusion + BGE-Reranker
+- 多模态理解 — Text + Image + PDF Vision + OCR 统一知识检索
+- 向量数据库 — Milvus (Dense) + Elasticsearch (Sparse) 双引擎
+- 企业级能力 — JWT 认证、RBAC 4 角色、多租户隔离、异步任务、链路追踪
+- 生产就绪 — Docker Compose 10 服务编排、CI/CD、Health Check
 
 ---
 
