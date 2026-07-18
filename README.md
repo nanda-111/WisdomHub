@@ -288,22 +288,3 @@ python benchmark/perf_test.py
 
 完整列表见 `.env.example` 和 `config/` 目录。
 
----
-
-## 版本历史
-
-| Phase | 内容 | 测试 |
-|-------|------|------|
-| Phase 0 | 项目架构扫描分析 | — |
-| Phase 1 | Offline Index Pipeline (Loader/Parser/Cleaner/Splitter/Embedding/Indexer) | 43 |
-| Phase 2 | Online Hybrid Retrieval (Dense/Sparse/Hybrid/RRF/Context) | 39 |
-| Phase 3 | Vector Infrastructure (Milvus + ES + Reranker) | 15 |
-| Phase 4 | Multi-Agent Orchestration (Planner/Router/Specialist Agents) | 27 |
-| Phase 5 | Multimodal RAG (OCR/CLIP/PDF Vision/Multimodal Retriever) | 16 |
-| Phase 6 | Enterprise Production (RBAC/Tenant/Cache/Task/Trace/Prompt) | 29 |
-| Phase 7 | Final Optimization (Eval/Benchmark/Docs/Release) | — |
-| **Total** | **v1.0 Enterprise AI Agent Platform** | **169** |
-
----
-
-**WisdomHub v1.0** — Built with ❤️ for enterprise knowledge management.
